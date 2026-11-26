@@ -1,0 +1,50 @@
+// ===== v1.3: weather widget (opt-in internet), launcher PIN app-lock, honest status rows =====
+// ---- SHA-256 (pure JS, works without crypto.subtle)
+function sha256(s){const K=[];let p=2,n=0;const pr=[];while(n<64){let ok=1;for(const q of pr)if(p%q==0){ok=0;break}if(ok){pr.push(p);K.push(Math.floor((Math.cbrt(p)%1)*4294967296)|0);n++}p++}
+ const H=pr.slice(0,8).map(q=>Math.floor((Math.sqrt(q)%1)*4294967296)|0);const b=unescape(encodeURIComponent(s)),l=b.length*8,a=[];for(let i=0;i<b.length;i++)a[i>>2]|=b.charCodeAt(i)<<(24-(i%4)*8);a[l>>5]|=0x80<<(24-l%32);for(let i=0;i<(((l+64)>>9)<<4)+16;i++)a[i]|=0;a[(((l+64)>>9)<<4)+15]=l;
+ const rr=(x,c)=>(x>>>c)|(x<<(32-c));for(let i=0;i<a.length;i+=16){const w=a.slice(i,i+16);for(let t=16;t<64;t++){const s0=rr(w[t-15],7)^rr(w[t-15],18)^(w[t-15]>>>3),s1=rr(w[t-2],17)^rr(w[t-2],19)^(w[t-2]>>>10);w[t]=(w[t-16]+s0+w[t-7]+s1)|0}
+ let[A,B,C,D,E,F,G,Hh]=H;for(let t=0;t<64;t++){const S1=rr(E,6)^rr(E,11)^rr(E,25),ch=(E&F)^(~E&G),t1=(Hh+S1+ch+K[t]+w[t])|0,S0=rr(A,2)^rr(A,13)^rr(A,22),mj=(A&B)^(A&C)^(B&C),t2=(S0+mj)|0;Hh=G;G=F;F=E;E=(D+t1)|0;D=C;C=B;B=A;A=(t1+t2)|0}
+ H[0]=(H[0]+A)|0;H[1]=(H[1]+B)|0;H[2]=(H[2]+C)|0;H[3]=(H[3]+D)|0;H[4]=(H[4]+E)|0;H[5]=(H[5]+F)|0;H[6]=(H[6]+G)|0;H[7]=(H[7]+Hh)|0}
+ return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+// ---- weather
+L.set.wx=L.set.wx??false;WTYPES.weather='🌤️ আবহাওয়া (ইন্টারনেট)';
+const WXC={0:['☀️','পরিষ্কার'],1:['🌤️','প্রায় পরিষ্কার'],2:['⛅','আংশিক মেঘলা'],3:['☁️','মেঘলা'],45:['🌫️','কুয়াশা'],48:['🌫️','ঘন কুয়াশা'],51:['🌦️','হালকা গুঁড়ি বৃষ্টি'],53:['🌦️','গুঁড়ি বৃষ্টি'],55:['🌧️','ঘন গুঁড়ি বৃষ্টি'],61:['🌧️','হালকা বৃষ্টি'],63:['🌧️','বৃষ্টি'],65:['🌧️','ভারী বৃষ্টি'],80:['🌦️','বৃষ্টির ঝাপটা'],81:['🌧️','বৃষ্টির ঝাপটা'],82:['⛈️','প্রবল বৃষ্টি'],95:['⛈️','বজ্রবৃষ্টি'],96:['⛈️','শিলাবৃষ্টি'],99:['⛈️','শিলাবৃষ্টি']};
+let WXD=null;try{WXD=JSON.parse(localStorage.getItem('ail.wx')||'null')}catch(e){}
+let wxBusy=false;
+function wxFetch(){const c=CITIES[L.set.city||'narsingdi']||CITIES.narsingdi;if(wxBusy)return;wxBusy=true;
+ fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c[1]}&longitude=${c[2]}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`).then(r=>r.json()).then(j=>{WXD={t:Date.now(),city:L.set.city||'narsingdi',j};try{localStorage.setItem('ail.wx',JSON.stringify(WXD))}catch(e){}wxBusy=false;refreshWidgets(true)}).catch(()=>{wxBusy=false;WXD=WXD||{t:0,err:1};WXD.err=1;refreshWidgets(true)})}
+function wxBody(it){const c=CITIES[L.set.city||'narsingdi']||CITIES.narsingdi;
+ if(!L.set.wx)return`<b>🌤️ আবহাওয়া</b><div style="opacity:.8;font-size:12.5px;margin:6px 0">ইন্টারনেট থেকে ${esc(c[0])}-এর আবহাওয়া আনবে (শুধু শহরের স্থানাঙ্ক পাঠানো হয়, অন্য কিছু নয়)।</div><button class="btn p" data-wx="on">চালু করুন</button>`;
+ const fresh=WXD&&WXD.j&&WXD.city===(L.set.city||'narsingdi');if(!fresh||Date.now()-WXD.t>1800000)setTimeout(wxFetch,0);
+ if(!fresh)return`<b>🌤️ ${esc(c[0])}</b><div style="opacity:.7;margin-top:6px">${WXD&&WXD.err?'আনা যায়নি — ইন্টারনেট চালু আছে?':'লোড হচ্ছে…'}</div><button class="btn" data-wx="re" style="margin-top:6px">আবার চেষ্টা</button>`;
+ const j=WXD.j,cu=j.current,w=WXC[cu.weather_code]||['🌡️','—'],d=j.daily;const day=i=>new Date(d.time[i]).toLocaleDateString('bn-BD',{weekday:'short'});
+ return`<div style="display:flex;justify-content:space-between;align-items:center"><div><b>${esc(c[0])}</b><div style="font-size:34px;font-weight:300">${bn(Math.round(cu.temperature_2m))}°</div><div style="opacity:.8">${w[0]} ${w[1]}</div></div><div style="font-size:12px;opacity:.8;text-align:right">💧 ${bn(cu.relative_humidity_2m)}%<br>💨 ${bn(Math.round(cu.wind_speed_10m))} কিমি/ঘ<br>🌧️ ${bn(d.precipitation_probability_max[0]||0)}%</div></div><div class="pt" style="grid-template-columns:repeat(3,1fr)">${[0,1,2].map(i=>`<div>${i?day(i):'আজ'}<br>${bn(Math.round(d.temperature_2m_max[i]))}°/${bn(Math.round(d.temperature_2m_min[i]))}°</div>`).join('')}</div><div style="font-size:10px;opacity:.5;margin-top:4px">Open-Meteo · ${bn(new Date(WXD.t).getHours())}:${bn(String(new Date(WXD.t).getMinutes()).padStart(2,'0'))} এ আপডেট</div>`}
+const _wb10=wdBody;wdBody=function(it){return it.k==='weather'?wxBody(it):_wb10(it)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wx]');if(!b)return;e.stopPropagation();if(b.dataset.wx==='on'){L.set.wx=true;save()}wxFetch();refreshWidgets(true)},true);
+// ---- launcher PIN lock
+L.set.lk=L.set.lk||{on:false,hash:'',salt:'',apps:[],settings:false,fails:0,until:0};
+const LK=()=>L.set.lk,hp=(p,s)=>sha256(s+':'+p);let unl=0,PKP=null;
+const lkNeeded=()=>LK().on&&LK().hash&&Date.now()>unl;
+function pinAsk(title,cb){PKP={v:'',title,cb};pinDraw()}
+function pinDraw(msg){const k=PKP;showSheet(`<h4>${k.title}</h4><div style="text-align:center;font-size:30px;letter-spacing:12px;padding:6px 0 2px;min-height:44px">${'●'.repeat(k.v.length)}${'○'.repeat(4-k.v.length)}</div><div style="text-align:center;font-size:12.5px;color:var(--mut);min-height:18px">${msg||''}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 16px">${[1,2,3,4,5,6,7,8,9,'✕',0,'⌫'].map(n=>`<button data-kp="${n}" style="min-height:52px;font-size:20px;border-radius:16px">${n}</button>`).join('')}</div>`)}
+document.addEventListener('click',e=>{const b=e.target.closest('#sheet [data-kp]');if(!b||!PKP)return;e.stopPropagation();const k=b.dataset.kp,P=PKP;
+ if(k==='✕'){PKP=null;return hideSheet()}if(k==='⌫'){P.v=P.v.slice(0,-1);return pinDraw()}if(P.v.length>=4)return;P.v+=k;if(P.v.length<4)return pinDraw();
+ const v=P.v;P.v='';const r=P.cb(v);if(r&&r.err){pinDraw(r.err)}else if(r&&r.next){P.title=r.next.title;P.cb=r.next.cb;pinDraw()}else{PKP=null;hideSheet()}},true);
+function verifyCb(ok){return v=>{const l=LK();if(Date.now()<l.until)return{err:'কিছুক্ষণ পরে চেষ্টা করুন'};if(hp(v,l.salt)===l.hash){l.fails=0;save();unl=Date.now()+30000;setTimeout(ok,60);return null}l.fails=(l.fails||0)+1;if(l.fails>=5){l.until=Date.now()+30000;l.fails=0}save();return{err:'ভুল PIN'+(l.until>Date.now()?' — ৩০ সেকেন্ড অপেক্ষা করুন':'')}}}
+const _oa10=openApp;openApp=function(pk){if(LK().on&&LK().apps.includes(pk)&&lkNeeded())return pinAsk('🔒 PIN দিন',verifyCb(()=>_oa10(pk)));_oa10(pk)};
+const _os10=openSettings;openSettings=function(p){if(LK().on&&LK().settings&&lkNeeded()&&!$('#set').classList.contains('on'))return pinAsk('🔒 সেটিংসের PIN',verifyCb(()=>_os10(p)));_os10(p)};
+CAT6.sec[3][0][1][0]=['🔐','অ্যাপ লক (লঞ্চার PIN)','applock'];CAT6.sec[3][0][1].push(['👆','বায়োমেট্রিক (ফিঙ্গারপ্রিন্ট) লক','info:বায়োমেট্রিক লক এখনো তৈরি হয়নি (Not Implemented) — PIN কাজ করে।','ni']);
+CAT6.app[3][1][1].push(['📦','আইকন প্যাক (Nova/ADW)','info:তৃতীয় পক্ষের আইকন প্যাক এখনো সাপোর্ট করে না (Not Implemented)। বদলে প্রতিটি অ্যাপে চেপে ধরে “আইকন বদলান” দিয়ে নিজের ছবি দেওয়া যায়।','ni']);
+CAT6.ai[3][1][1].push(['🧩','অফলাইন মডেল ইমপোর্ট','info:মডেল ফাইল (TFLite/ONNX) ইমপোর্ট ও চালানো এখনো তৈরি হয়নি (Not Implemented)। ফেস/অবজেক্ট চেনা আলাদা “AI Phone Organizer” অ্যাপে আছে।','ni']);
+const _rs10=renderSet;renderSet=function(p){if(p!=='applock')return _rs10(p);SP=p;const l=LK(),q=($('#lkq')&&$('#lkq').value)||'';
+ const apps=N.apps().filter(a=>!q||a.label.toLowerCase().includes(q.toLowerCase())||lab(a.pk).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>lab(a.pk).localeCompare(lab(b.pk),'bn'));
+ $('#set').innerHTML=sHead('🔐 অ্যাপ লক')+`<div style="color:var(--mut);font-size:12.5px;line-height:1.7;padding:2px 4px 8px">লঞ্চার থেকে অ্যাপ খুলতে ৪ অঙ্কের PIN চাইবে। <b>Android Limited:</b> নোটিফিকেশন, রিসেন্টস বা অন্য লঞ্চার থেকে খুললে এই লক কাজ করে না — এটি পুরো ফোনের লক নয়। PIN ভুলে গেলে লঞ্চারের ডেটা মুছে (সেটিংস › অ্যাপস) নতুন করে শুরু করতে হবে।</div>`+
+ `<div class="ch"><div>PIN ${l.hash?'<span style="color:#4caf50">সেট করা আছে</span>':'সেট নেই'}</div><button class="btn p" data-lk="${l.hash?'chg':'set'}">${l.hash?'বদলান':'সেট করুন'}</button></div>`+
+ (l.hash?`<div class="ch"><div>অ্যাপ লক চালু</div><button class="btn ${l.on?'p':''}" data-lk="on">${l.on?'চালু':'বন্ধ'}</button></div><div class="ch"><div>সেটিংসে ঢুকতে PIN</div><button class="btn ${l.settings?'p':''}" data-lk="st">${l.settings?'চালু':'বন্ধ'}</button></div><div class="ch"><div>PIN মুছে ফেলুন</div><button class="btn d" data-lk="del">মুছুন</button></div><div class="sh">লক করার অ্যাপ (${bn(l.apps.length)}টি)</div><input class="t" id="lkq" placeholder="🔍 অ্যাপ খুঁজুন" value="${esc(q)}" style="width:100%;margin-bottom:6px">`+apps.map(a=>`<div class="ch" data-lkapp="${esc(a.pk)}"><div>${esc(lab(a.pk))}</div><div>${l.apps.includes(a.pk)?'🔒':'☐'}</div></div>`).join(''):'')+'</div>'};
+document.addEventListener('input',e=>{if(e.target.id==='lkq'){const v=e.target.value,pos=e.target.selectionStart;renderSet('applock');const n=$('#lkq');n.focus();n.setSelectionRange(pos,pos)}},true);
+document.addEventListener('click',e=>{const a=e.target.closest('#set [data-lkapp]');if(a){e.stopPropagation();const l=LK(),p=a.dataset.lkapp;l.apps=l.apps.includes(p)?l.apps.filter(x=>x!==p):[...l.apps,p];save();const y=$('#set .in')?$('#set .in').scrollTop:0;renderSet('applock');if($('#set .in'))$('#set .in').scrollTop=y;return}
+ const b=e.target.closest('#set [data-lk]');if(!b)return;e.stopPropagation();const l=LK(),k=b.dataset.lk;
+ const newPin=()=>pinAsk('নতুন ৪ অঙ্কের PIN',v=>({next:{title:'আবার দিন',cb:w=>{if(w!==v)return{err:'মিলছে না — আবার শুরু করুন',next:null}||{err:'মিলছে না'};l.salt=String(Math.random()).slice(2)+Date.now();l.hash=hp(v,l.salt);l.on=true;save();unl=Date.now()+30000;setTimeout(()=>renderSet('applock'),50);toast('PIN সেট হয়েছে ✓');return null}}}));
+ if(k==='set')return newPin();if(k==='chg')return pinAsk('বর্তমান PIN',verifyCb(newPin));
+ if(k==='on'){l.on=!l.on;save();return renderSet('applock')}if(k==='st'){l.settings=!l.settings;save();return renderSet('applock')}
+ if(k==='del')return pinAsk('PIN দিন (মুছতে)',verifyCb(()=>{L.set.lk={on:false,hash:'',salt:'',apps:[],settings:false,fails:0,until:0};save();renderSet('applock');toast('PIN মুছে গেছে')}))},true);

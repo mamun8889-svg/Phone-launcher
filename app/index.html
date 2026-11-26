@@ -1,0 +1,148 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>AI লঞ্চার</title>
+<style>
+:root{--bg:#0f1720;--fg:#f2f5f8;--mut:#9aa7b4;--card:#1b2632;--acc:#4cc38a;--sheet:#17212b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans Bengali",sans-serif}
+#home{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#top{padding:22px 20px 6px}#clk{font-size:54px;font-weight:300;line-height:1}#dt{color:var(--mut);margin-top:4px}
+#sb{margin:12px 16px 4px;padding:12px 16px;border-radius:24px;background:var(--card);color:var(--mut)}
+#pages{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}#pages::-webkit-scrollbar{display:none}
+.pg{flex:0 0 100%;scroll-snap-align:start;overflow-y:auto;padding:10px 8px;display:grid;align-content:start;gap:6px 0}
+#dots{display:flex;justify-content:center;gap:6px;padding:4px}#dots i{width:7px;height:7px;border-radius:50%;background:var(--mut);opacity:.4}#dots i.on{opacity:1;background:var(--acc)}
+#dock{margin:4px 12px calc(10px + env(safe-area-inset-bottom));padding:10px 4px;border-radius:28px;background:var(--card);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;min-height:76px}
+.ap{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 2px;min-width:0}
+.ic{border-radius:22%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;background-size:cover;background-position:center;overflow:hidden}
+.ap span{font-size:11px;margin-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.nolab .ap span{display:none}
+.fi{background:rgba(127,127,127,.28);display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:4px;border-radius:26%}.fi i{background:rgba(127,127,127,.5);border-radius:30%}
+#drawer,#fold,#set{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:5;padding-top:env(safe-area-inset-top)}
+#drawer.on,#fold.on,#set.on{display:flex}#fold{background:rgba(0,0,0,.6);justify-content:center;padding:24px}
+#fbox{background:var(--sheet);border-radius:24px;padding:14px;max-height:80%;overflow:auto}
+#dq{margin:12px 14px 6px;padding:12px 16px;border-radius:24px;border:0;background:var(--card);color:var(--fg);font-size:16px;user-select:text;width:calc(100% - 28px)}
+#dtool{display:flex;gap:8px;padding:2px 14px 6px;align-items:center}#dtool button,.btn{background:var(--card);color:var(--fg);border:0;border-radius:16px;padding:8px 12px;font-size:13px}
+.btn.p{background:var(--acc);color:#fff}.btn.d{background:#c0392b;color:#fff}
+#dlist{flex:1;overflow-y:auto;padding:4px 8px}#dlist.grid{display:grid;align-content:start}
+#dlist.list .ap{flex-direction:row;gap:12px;padding:8px 12px}#dlist.list .ap span{font-size:15px;margin:0}
+#sheet{position:fixed;left:0;right:0;bottom:0;background:var(--sheet);border-radius:24px 24px 0 0;padding:14px 8px calc(14px + env(safe-area-inset-bottom));z-index:9;display:none;box-shadow:0 -8px 30px rgba(0,0,0,.4);max-height:75%;overflow:auto}
+#sheet.on{display:block}#sheet h4{margin:4px 14px 8px}#sheet button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--fg);padding:13px 16px;font-size:15px;border-radius:12px}#sheet button:active{background:var(--card)}
+#shade{position:fixed;inset:0;z-index:8;display:none}#shade.on{display:block}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#000c;color:#fff;padding:9px 16px;border-radius:18px;z-index:20;display:none;font-size:13px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #8884}.row>*:first-child{flex:1}
+.tag{font-size:10px;padding:2px 7px;border-radius:9px;background:#8886;margin-left:6px;white-space:nowrap}
+#set .in{flex:1;overflow:auto;padding:12px 16px}h3{margin:16px 0 6px}select,input.t{background:var(--card);color:var(--fg);border:0;border-radius:10px;padding:8px;font-size:14px;user-select:text}
+</style></head><body>
+<div id="home"><div id="top"><div id="clk"></div><div id="dt"></div></div><div id="sb">🔍 অ্যাপ খুঁজুন…</div><div id="pages"></div><div id="dots"></div><div id="dock"></div></div>
+<div id="drawer"><input id="dq" placeholder="🔍 অ্যাপ খুঁজুন…" autocomplete="off"><div id="dtool"></div><div id="dlist"></div></div>
+<div id="fold"><div id="fbox"></div></div><div id="set"></div><div id="shade"></div><div id="sheet"></div><div id="toast"></div>
+<script>
+const REAL=typeof Android!=='undefined'&&typeof Android.ai_apps==='function';
+const KEY='ail.v1';const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BN='০১২৩৪৫৬৭৮৯',bn=n=>String(n).replace(/\d/g,d=>BN[d]);
+const MOCKAPPS=['WhatsApp','Chrome','Calculator','Camera','Clock','Settings','Gallery','Phone','Messages','Files','Maps','Quran','Notes','YouTube','Telegram','bKash','Nagad','Facebook','Gmail','Play Store','Drive','Calendar','Contacts','Music'].map((n,i)=>['com.mock.'+n.toLowerCase().replace(/ /g,''),n,i>21?'1':'0','1']);
+const N={apps(){const t=REAL?Android.ai_apps():MOCKAPPS.map(a=>a.join('\t')).join('\n');return String(t).split('\n').filter(Boolean).map(l=>{const a=l.split('\t');return{pk:a[0],label:a[1],sys:a[2]==='1',launch:a[3]!=='0'}}).filter(a=>a.launch)},
+ icon(pk){try{return REAL&&Android.ai_icon?String(Android.ai_icon(pk)):''}catch(e){return''}},
+ launch(pk){if(REAL)return!!Android.ai_launch(pk);window.__launched=pk;return true},
+ info(pk){if(REAL)Android.ai_appInfo(pk);else window.__info=pk},uninst(pk){if(REAL)Android.ai_uninstall(pk);else window.__uninst=pk},
+ homeSettings(){if(REAL)Android.ai_homeSettings()},isHome(){return REAL?!!(Android.ai_isHome&&Android.ai_isHome()):true}};
+const DEF={pages:[[]],dock:[],labels:{},hidden:[],folders:{},use:{},recent:[],set:{cols:4,size:56,mode:'grid',sort:'az',light:false,labels:true,seeded:false}};
+let L=(()=>{try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)return{...DEF,...o,set:{...DEF.set,...(o.set||{})}}}catch(e){}return JSON.parse(JSON.stringify(DEF))})();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){}};
+let APPS=[],AM=new Map(),ICONS={};
+const lab=pk=>L.labels[pk]||(AM.get(pk)||{}).label||pk;
+const COL=['#e57373','#64b5f6','#81c784','#ffb74d','#ba68c8','#4db6ac','#f06292','#7986cb'];
+const col=s=>COL[[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length];
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2200)}
+function icHTML(pk,sz){const u=ICONS[pk];return`<div class="ic" data-ic="${esc(pk)}" style="width:${sz}px;height:${sz}px;font-size:${sz*.42}px;${u?`background-image:url(${u})`:`background:${col(pk)}`}">${u?'':esc(lab(pk).trim().charAt(0).toUpperCase())}</div>`}
+function appHTML(pk,sz){return`<div class="ap" data-pk="${esc(pk)}">${icHTML(pk,sz)}<span>${esc(lab(pk))}</span></div>`}
+function foldHTML(f,sz){const fo=L.folders[f];if(!fo)return'';return`<div class="ap" data-f="${f}"><div class="fi ic" style="width:${sz}px;height:${sz}px">${fo.apps.slice(0,4).map(p=>ICONS[p]?`<i style="background:url(${ICONS[p]}) center/cover"></i>`:`<i></i>`).join('')}</div><span>${esc(fo.name)}</span></div>`}
+function itemHTML(it,sz){return it.t==='f'?foldHTML(it.id,sz):AM.has(it.pk)?appHTML(it.pk,sz):''}
+async function loadIcons(root){const els=[...root.querySelectorAll('[data-ic]')].filter(e=>!ICONS[e.dataset.ic]&&!e.dataset.tried);
+ for(const e of els){e.dataset.tried=1;const pk=e.dataset.ic;await new Promise(r=>setTimeout(r,0));const u=N.icon(pk);if(u){ICONS[pk]=u;document.querySelectorAll(`[data-ic="${CSS.escape(pk)}"]`).forEach(x=>{x.style.background='';x.style.backgroundImage=`url(${u})`;x.textContent=''})}}}
+function tick(){const d=new Date(),h=d.getHours()%12||12;$('#clk').textContent=bn(String(h).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
+ $('#dt').textContent=d.toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long'})}
+let CUR=0;
+function renderHome(){const s=L.set,sz=s.size;document.body.classList.toggle('light',!!s.light);document.body.classList.toggle('nolab',!s.labels);
+ const P=$('#pages');P.innerHTML=L.pages.map((pg,i)=>`<div class="pg" data-pg="${i}" style="grid-template-columns:repeat(${s.cols},1fr)">${pg.map(it=>itemHTML(it,sz)).join('')}</div>`).join('');
+ $('#dots').innerHTML=L.pages.map((_,i)=>`<i class="${i===CUR?'on':''}"></i>`).join('');
+ $('#dock').innerHTML=L.dock.filter(p=>AM.has(p)).map(p=>appHTML(p,sz)).join('')||`<div style="grid-column:1/-1;text-align:center;color:var(--mut);font-size:12px">অ্যাপে দীর্ঘক্ষণ চেপে “ডকে যোগ” করুন</div>`;
+ P.scrollLeft=CUR*P.clientWidth;loadIcons($('#home'))}
+$('#pages').addEventListener('scroll',()=>{const P=$('#pages'),i=Math.round(P.scrollLeft/(P.clientWidth||1));if(i!==CUR){CUR=i;[...$('#dots').children].forEach((d,k)=>d.classList.toggle('on',k===i))}});
+function seed(){if(L.set.seeded||!APPS.length)return;const pref=['phone','dialer','message','sms','camera','chrome','whatsapp','gallery','photos','settings','calculator','clock','file','quran','maps','youtube'];
+ const pick=[];for(const k of pref){const a=APPS.find(a=>!a.sys&&(a.pk+a.label).toLowerCase().includes(k)||(a.pk+a.label).toLowerCase().includes(k));if(a&&!pick.includes(a.pk))pick.push(a.pk)}
+ L.dock=pick.slice(0,4).concat([]);L.pages=[pick.slice(4,16).map(pk=>({t:'a',pk}))];L.set.seeded=true;save()}
+function allHome(){const s=new Set(L.dock);L.pages.forEach(pg=>pg.forEach(it=>it.t==='a'?s.add(it.pk):0));Object.values(L.folders).forEach(f=>f.apps.forEach(p=>s.add(p)));return s}
+// ---- launch
+function openApp(pk){L.use[pk]=(L.use[pk]||0)+1;L.recent=[pk,...L.recent.filter(x=>x!==pk)].slice(0,12);save();if(!N.launch(pk))toast('এই অ্যাপ খোলা যায়নি')}
+// ---- drawer
+let DOPEN=false;
+function drawerList(){const q=$('#dq').value.trim().toLowerCase(),aq=aliasQ(q);let a=APPS.filter(x=>!L.hidden.includes(x.pk)&&(!q||lab(x.pk).toLowerCase().includes(q)||x.pk.toLowerCase().includes(q)||(aq&&(lab(x.pk).toLowerCase().includes(aq)||x.pk.toLowerCase().includes(aq)))));
+ const s=L.set.sort;if(s==='az')a.sort((x,y)=>lab(x.pk).localeCompare(lab(y.pk),'bn'));else if(s==='recent')a.sort((x,y)=>L.recent.indexOf(y.pk)-L.recent.indexOf(x.pk)||0),a.sort((x,y)=>(L.recent.indexOf(x.pk)<0?99:L.recent.indexOf(x.pk))-(L.recent.indexOf(y.pk)<0?99:L.recent.indexOf(y.pk)));else if(s==='most')a.sort((x,y)=>(L.use[y.pk]||0)-(L.use[x.pk]||0));
+ return a}
+function renderDrawer(){const s=L.set,D=$('#dlist'),a=drawerList();D.className=s.mode==='list'?'list':'grid';D.style.gridTemplateColumns=s.mode==='list'?'1fr':`repeat(${s.cols},1fr)`;
+ D.innerHTML=a.map(x=>appHTML(x.pk,s.mode==='list'?44:s.size)).join('')||'<div style="padding:30px;text-align:center;color:var(--mut)">কিছু পাওয়া যায়নি</div>';
+ $('#dtool').innerHTML=`<span style="flex:1;color:var(--mut);font-size:12px">${bn(a.length)}টি অ্যাপ</span><button data-a="mode">${s.mode==='list'?'▦ গ্রিড':'☰ তালিকা'}</button><button data-a="sort">${{az:'অ-ঔ',recent:'সাম্প্রতিক',most:'বেশি ব্যবহৃত'}[s.sort]}</button><button data-a="close">✕</button>`;loadIcons(D)}
+function openDrawer(focus){DOPEN=true;$('#drawer').classList.add('on');$('#dq').value='';renderDrawer();if(focus)$('#dq').focus()}
+function closeDrawer(){DOPEN=false;$('#drawer').classList.remove('on');$('#dq').blur()}
+$('#dq').addEventListener('input',renderDrawer);
+$('#dq').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=drawerList();if(a.length===1){closeDrawer();openApp(a[0].pk)}}});
+$('#dtool').addEventListener('click',e=>{const a=e.target.dataset.a;if(a==='mode'){L.set.mode=L.set.mode==='list'?'grid':'list'}else if(a==='sort'){L.set.sort={az:'recent',recent:'most',most:'az'}[L.set.sort]}else if(a==='close')return closeDrawer();save();renderDrawer()});
+$('#sb').onclick=()=>openDrawer(true);
+// ---- sheet
+function showSheet(html){$('#sheet').innerHTML=html;$('#sheet').classList.add('on');$('#shade').classList.add('on')}
+function hideSheet(){$('#sheet').classList.remove('on');$('#shade').classList.remove('on')}
+$('#shade').onclick=hideSheet;
+function appSheet(pk,where){const hm=allHome().has(pk),dk=L.dock.includes(pk);
+ showSheet(`<h4>${esc(lab(pk))}</h4><button data-s="open">▶ খুলুন</button><button data-s="home">${hm&&where!=='drawer'?'➖ হোম থেকে সরান':'➕ হোমে যোগ করুন'}</button><button data-s="dock">${dk?'⬇️ ডক থেকে সরান':'📌 ডকে যোগ করুন'}</button><button data-s="folder">📁 ফোল্ডারে রাখুন</button><button data-s="rename">✏️ নাম বদলান</button><button data-s="hide">🙈 লুকান (শুধু লঞ্চার থেকে)</button><button data-s="info">ℹ️ অ্যাপ তথ্য (Android)</button><button data-s="del">🗑️ আনইনস্টল…</button>`);
+ $('#sheet').onclick=e=>{const a=e.target.dataset.s;if(!a)return;hideSheet();({
+ open:()=>{closeDrawer();openApp(pk)},
+ home:()=>{if(hm&&where!=='drawer')removeHome(pk);else addHome(pk)},
+ dock:()=>{if(dk)L.dock=L.dock.filter(p=>p!==pk);else if(L.dock.length>=(L.set.dockN||5))return toast('ডক ভরে গেছে');else L.dock.push(pk);save();renderHome()},
+ folder:()=>folderPick(pk),
+ rename:()=>{const n=prompt('নতুন নাম (খালি = আসল নাম)',lab(pk));if(n===null)return;if(n.trim())L.labels[pk]=n.trim();else delete L.labels[pk];save();renderHome();renderDrawer()},
+ hide:()=>{if(!L.hidden.includes(pk))L.hidden.push(pk);save();renderDrawer();toast('লুকানো হয়েছে — সেটিংস থেকে ফেরানো যাবে')},
+ info:()=>N.info(pk),
+ del:()=>{if(confirm('"'+lab(pk)+'" আনইনস্টল করবেন? Android নিজে আবার নিশ্চিত করতে বলবে।'))N.uninst(pk)}}[a])()}}
+function addHome(pk){const pg=L.pages[CUR]||L.pages[0];pg.push({t:'a',pk});save();renderHome();toast('হোমে যোগ হয়েছে');}
+function removeHome(pk){L.pages.forEach((pg,i)=>L.pages[i]=pg.filter(it=>!(it.t==='a'&&it.pk===pk)));Object.values(L.folders).forEach(f=>f.apps=f.apps.filter(p=>p!==pk));save();renderHome()}
+function folderPick(pk){const fs=Object.entries(L.folders);showSheet(`<h4>ফোল্ডার বেছে নিন</h4>${fs.map(([id,f])=>`<button data-id="${id}">📁 ${esc(f.name)}</button>`).join('')}<button data-id="new">➕ নতুন ফোল্ডার</button>`);
+ $('#sheet').onclick=e=>{const id=e.target.dataset.id;if(!id)return;hideSheet();let fid=id;if(id==='new'){const n=prompt('ফোল্ডারের নাম');if(!n||!n.trim())return;fid='f'+Date.now();L.folders[fid]={name:n.trim(),apps:[]};(L.pages[CUR]||L.pages[0]).push({t:'f',id:fid})}
+  removeHome(pk);if(!L.folders[fid].apps.includes(pk))L.folders[fid].apps.push(pk);
+  if(!L.pages.some(pg=>pg.some(i=>i.t==='f'&&i.id===fid)))(L.pages[CUR]||L.pages[0]).push({t:'f',id:fid});save();renderHome();toast('ফোল্ডারে রাখা হয়েছে')}}
+function openFolder(id){const f=L.folders[id];if(!f)return;$('#fold').classList.add('on');
+ $('#fbox').innerHTML=`<div class="row"><b style="font-size:17px">📁 ${esc(f.name)}</b><button class="btn" data-fa="ren">✏️</button><button class="btn d" data-fa="del">🗑️</button></div><div style="display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px">${f.apps.filter(p=>AM.has(p)).map(p=>appHTML(p,56)).join('')||'<div style="grid-column:1/-1;color:var(--mut);padding:18px;text-align:center">ফোল্ডার খালি</div>'}</div>`;
+ $('#fbox').dataset.id=id;loadIcons($('#fbox'))}
+$('#fold').addEventListener('click',e=>{if(e.target.id==='fold')return $('#fold').classList.remove('on');const a=e.target.dataset.fa,id=$('#fbox').dataset.id;
+ if(a==='ren'){const n=prompt('নতুন নাম',L.folders[id].name);if(n&&n.trim()){L.folders[id].name=n.trim();save();openFolder(id);renderHome()}}
+ if(a==='del'&&confirm('ফোল্ডারটি মুছবেন? ভেতরের অ্যাপগুলো শুধু হোম থেকে সরবে, ফোন থেকে নয়।')){delete L.folders[id];L.pages.forEach((pg,i)=>L.pages[i]=pg.filter(it=>!(it.t==='f'&&it.id===id)));save();$('#fold').classList.remove('on');renderHome()}});
+// ---- generic tap/long-press
+let LP=null;
+function pressTarget(e){if(e.target.closest('textarea,input,select'))return null;return e.target.closest('.ap')}
+document.addEventListener('pointerdown',e=>{const t=pressTarget(e);clearTimeout(LP);window.__lp=false;const sx=e.clientX,sy=e.clientY;
+ if(t){LP=setTimeout(()=>{window.__lp=true;const inD=!!t.closest('#drawer'),inF=!!t.closest('#fold');if(t.dataset.pk)appSheet(t.dataset.pk,inD?'drawer':inF?'folder':'home');else if(t.dataset.f)folderSheet(t.dataset.f);else if(t.dataset.w)widgetSheet(t.dataset.w,+t.closest('.pg').dataset.pg,+t.dataset.i)},520)}
+ else if(e.target.closest('#pages')&&!e.target.closest('.ap')){LP=setTimeout(()=>{window.__lp=true;homeMenu()},650)}
+ window.__sp=[sx,sy]});
+document.addEventListener('pointermove',e=>{const s=window.__sp;if(s&&Math.hypot(e.clientX-s[0],e.clientY-s[1])>12)clearTimeout(LP)});
+document.addEventListener('pointerup',e=>{clearTimeout(LP);window.__sp=null});
+document.addEventListener('click',e=>{if(window.__lp){window.__lp=false;e.stopPropagation();return}const t=e.target.closest('.ap');if(!t)return;
+ if(t.dataset.pk){if(t.closest('#fold'))$('#fold').classList.remove('on');closeDrawer();openApp(t.dataset.pk)}else if(t.dataset.f)openFolder(t.dataset.f)},true);
+function folderSheet(id){showSheet(`<h4>${esc(L.folders[id].name)}</h4><button data-s="o">📂 খুলুন</button><button data-s="r">✏️ নাম বদলান</button><button data-s="d">🗑️ ফোল্ডার মুছুন</button>`);
+ $('#sheet').onclick=e=>{const a=e.target.dataset.s;if(!a)return;hideSheet();
+  if(a==='o')openFolder(id);
+  if(a==='r'){const n=prompt('নতুন নাম',L.folders[id].name);if(n&&n.trim()){L.folders[id].name=n.trim();save();renderHome()}}
+  if(a==='d'&&confirm('ফোল্ডার মুছবেন? অ্যাপ ফোন থেকে মুছবে না।')){delete L.folders[id];L.pages.forEach((pg,i)=>L.pages[i]=pg.filter(it=>!(it.t==='f'&&it.id===id)));save();renderHome()}}}
+function homeMenu(){showSheet(`<h4>হোম স্ক্রিন</h4><button data-s="page">➕ নতুন পেজ যোগ করুন</button><button data-s="delpage">➖ এই পেজ মুছুন (খালি হলে)</button><button data-s="folder">📁 নতুন ফোল্ডার</button><button data-s="widget">➕ উইজেট যোগ করুন</button><button data-s="edit">✋ সাজানো মোড (টেনে সরান)</button><button data-s="smart">🧠 স্মার্ট ফোল্ডার</button><button data-s="set">⚙️ লঞ্চার সেটিংস</button>`);
+ $('#sheet').onclick=e=>{const a=e.target.dataset.s;if(!a)return;hideSheet();
+ if(a==='page'){L.pages.push([]);CUR=L.pages.length-1;save();renderHome();toast('নতুন পেজ')}
+ if(a==='delpage'){if(L.pages.length<2)return toast('অন্তত একটি পেজ থাকতে হবে');if(L.pages[CUR].length)return toast('পেজটি খালি নয়');L.pages.splice(CUR,1);CUR=Math.max(0,CUR-1);save();renderHome()}
+ if(a==='folder'){const n=prompt('ফোল্ডারের নাম');if(n&&n.trim()){const id='f'+Date.now();L.folders[id]={name:n.trim(),apps:[]};L.pages[CUR].push({t:'f',id});save();renderHome()}}
+ if(a==='set')openSettings();if(a==='edit')setEdit(true);if(a==='widget')widgetPick();if(a==='smart')smartSheet()}}
+// ---- back
+window.__back=()=>{if($('#sheet').classList.contains('on'))return hideSheet();if($('#set').classList.contains('on'))return $('#set').classList.remove('on');if($('#fold').classList.contains('on'))return $('#fold').classList.remove('on');if(DOPEN)return closeDrawer();CUR=0;$('#pages').scrollTo({left:0,behavior:'smooth'})};
+window.addEventListener('keydown',e=>{if(e.key==='Escape')window.__back()});
+// ---- boot
+function refreshApps(){APPS=N.apps();AM=new Map(APPS.map(a=>[a.pk,a]))}
+refreshApps();seed();renderHome();tick();setInterval(tick,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const n=N.apps().length;if(n!==APPS.length){refreshApps();renderHome()}tick()}});
+window.__L=()=>L;window.__open=openDrawer;
+</script></body></html>

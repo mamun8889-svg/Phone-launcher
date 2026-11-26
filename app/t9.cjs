@@ -1,0 +1,7 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:393,height:851}});const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto('file:///home/claude/ai-launcher/out.html');await p.waitForTimeout(600);let ok=0,bad=0;const t=(n,c)=>{c?ok++:bad++;console.log(c?'PASS':'FAIL',n)};
+await p.evaluate(()=>go('apps',1));await p.fill('#dq','রহিম');await p.waitForTimeout(200);t('off by default',(await p.evaluate(()=>document.querySelector('#dxx').innerHTML))==='');
+await p.evaluate(()=>{L.set.srchC=true;L.set.srchF=true});await p.fill('#dq','');await p.fill('#dq','রহিম');await p.waitForTimeout(200);
+t('contact shown',await p.evaluate(()=>!!document.querySelector('#dxx [data-ct]')));await p.click('#dxx [data-ct]');t('dial',(await p.evaluate(()=>window.__dialed))==='01711223344');
+await p.fill('#dq','report');await p.waitForTimeout(200);t('file shown',await p.evaluate(()=>!!document.querySelector('#dxx [data-fl]')));await p.click('#dxx [data-fl]');t('open file',(await p.evaluate(()=>window.__openedFile))==='1');
+await p.evaluate(()=>{showHome();openSettings('srch')});await p.waitForTimeout(200);t('settings page',(await p.textContent('#set')).includes('খোঁজার সেটিংস'));await p.click('#set [data-sf=srchC]');t('toggle',(await p.evaluate(()=>L.set.srchC))===false);
+console.log(ok,'pass',bad,'fail',errs);await b.close()})()

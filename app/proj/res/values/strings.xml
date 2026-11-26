@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AI লঞ্চার</string>
+    <string name="w_title">AI ফোন সংগঠক</string>
+    <string name="w_hint">খুলতে চাপুন</string>
+    <string name="w_desc">স্টোরেজ ও ব্যাটারির অবস্থা</string>
+    <string name="acc_desc">স্ক্রিন লক ও স্ক্রিনশট কুইক অ্যাকশনের জন্য। এই সার্ভিস স্ক্রিনের কিছুই পড়ে না বা সংগ্রহ করে না।</string>
+</resources>

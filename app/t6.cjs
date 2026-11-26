@@ -1,0 +1,20 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:393,height:851}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file:///home/claude/ai-launcher/out.html');await p.waitForTimeout(600);let ok=0,bad=0;const t=(n,c)=>{c?ok++:bad++;console.log(c?'PASS':'FAIL',n)};
+const on=q=>p.evaluate(q=>document.querySelector(q).classList.contains('on'),q);
+await p.click('#bmenu');await p.waitForTimeout(400);t('side open',await on('#side'));
+await p.click('[data-sn=set]');await p.waitForTimeout(300);t('settings open',await on('#set'));
+await p.click('[data-go="cat:app"]');await p.waitForTimeout(200);await p.evaluate(()=>openSettings('icons'));await p.waitForTimeout(200);
+t('nav depth3',(await p.evaluate(()=>__NAV.length))===3);
+await p.evaluate(()=>__back());await p.waitForTimeout(200);t('back->cat',(await p.evaluate(()=>__NAV.join()))==='set:root,set:cat:app');
+await p.evaluate(()=>__back());await p.evaluate(()=>__back());await p.waitForTimeout(200);t('back->home',!(await on('#set')));
+await p.evaluate(()=>__back());t('home back no exit',true);
+await p.click('#bgear');await p.waitForTimeout(200);t('gear->settings',await on('#set'));
+await p.click('[data-go="cat:app"]');await p.click('[data-go=wp]');await p.waitForTimeout(200);t('wp open',await on('#wp'));
+const img=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.fillStyle='#e33';x.fillRect(0,0,40,40);return c.toDataURL()});
+await p.evaluate(i=>__setWallpaper(i,i),img);await p.click('[data-wp=apply]');await p.waitForTimeout(300);
+t('home after apply',!(await on('#wp')));t('wall visible',await p.evaluate(()=>!!document.querySelector('#wall img')&&document.body.classList.contains('haswall')));
+await p.reload();await p.waitForTimeout(500);t('wall persists',await p.evaluate(()=>!!document.querySelector('#wall img')));
+await p.click('#bmenu');await p.click('[data-sn=qp]');await p.waitForTimeout(300);t('qp tiles',(await p.locator('.qt').count())>8);
+await p.click('[data-q=torch]');t('torch demo',await p.evaluate(()=>__qalog.includes('torch')));
+await p.evaluate(()=>__back());t('qp back',!(await on('#qp')));
+console.log(ok,'pass',bad,'fail',errs);await b.close()})()

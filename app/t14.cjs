@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:780}});let e=0;p.on('pageerror',x=>{e++;console.log('ERR',x.message)});await p.goto('file:///home/claude/ai-launcher/out.html');await p.waitForTimeout(500);
+await p.evaluate(()=>openSettings('shz'));await p.waitForTimeout(300);
+const r=await p.evaluate(()=>({g:document.querySelectorAll('#set details.grp').length,t:$('#set').innerText.length,txt:$('#set').innerText.slice(0,200),sh:SHZ.length,pk:JSON.stringify(SHZ).includes('{PKG}')}));console.log(JSON.stringify(r),e?'FAIL':'OK');await b.close()})()
